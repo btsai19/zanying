@@ -2,11 +2,13 @@
 /* ---------- 資料層（之後可換 Firebase） ---------- */
 const Store={
   key:'zanying.v1',
-  blank:()=>({ink:0,up:{atk:0,hp:0,def:0,dash:0},stars:{},char:'gakuto',devAll:false,mute:false,sound:true,tut:false,tut2:false,tut3:false,longIntro:0,shake:true,slow:true}),
+  blank:()=>({ink:0,up:{atk:0,hp:0,def:0,dash:0},stars:{},char:'gakuto',devAll:false,mute:false,sound:true,tut:false,tut2:false,tut3:false,longIntro:0,shake:2,slow:true,
+    weapon:'base',own:{base:true},vol:100,lefty:false,btnSize:1,btnAlpha:1,pos:{},lite:false,nums:true,quickUlt:false,a2hs:false}),
   load(){try{return Object.assign(this.blank(),JSON.parse(localStorage.getItem(this.key))||{})}catch(e){return this.blank()}},
   save(d){try{localStorage.setItem(this.key,JSON.stringify(d))}catch(e){}}
 };
 let data=Store.load();
+if(typeof data.shake==='boolean')data.shake=data.shake?2:0;
 
 /* ---------- 設定 ---------- */
 const CHARS={
@@ -16,6 +18,16 @@ const CHARS={
   fox:{name:'狐面',tag:'居合・快',unlock:()=>false,cond:'之後版本'},
   oni:{name:'鬼薙',tag:'長柄・範圍',unlock:()=>false,cond:'之後版本'}
 };
+/* 武器：dmg/cd/range 是倍率，gauge 是每打中一下加的絕招條 */
+const WEAPONS={
+  base:{name:'本命刀',tag:'角色原本的刀・均衡',cost:0,dmg:1,cd:1,range:1,gauge:2},
+  odachi:{name:'大太刀',tag:'重、長、慢，一刀很痛',cost:220,dmg:1.5,cd:1.45,range:1.25,gauge:2.5,art:'w_odachi'},
+  dagger:{name:'雙短刀',tag:'超快，絕招條集得快，要貼身',cost:220,dmg:.56,cd:.56,range:.74,gauge:2,art:'w_dagger'},
+  spear:{name:'長槍',tag:'突刺，打得遠，傷害較低',cost:260,dmg:.85,cd:1,range:1.55,gauge:2,art:'w_spear'}
+};
+const owns=k=>!!data.own[k]||data.devAll;
+const weaponNow=()=>owns(data.weapon)?data.weapon:'base';
+const reachOf=(char,w)=>CHARS[char].range*WEAPONS[w].range;
 const LEVELS={
   1:{name:'木樁王',hp:360,boss:'stake',radius:40,tip:['紅圈落下的瞬間閃開，就是「見切」','剛剛的你回來了，一起打！','分身越多越快。撐住','最後一次，全力輸出']},
   2:{name:'盾衛',hp:320,boss:'guard',radius:36,tip:['正面會被擋。見切他的重擊，盾就打開','他會盯住分身，你繞到背後！','再多一個夾擊他','最後一次，從背後打']}
@@ -29,7 +41,7 @@ const BOUND={x0:34,x1:416,y0:285,y1:625};
 
 
 /* ---------- 圖片 ---------- */
-const PARTS={"leg":[-37.5,-7.5,97.5,215.0],"arm":[-21.2,-8.8,60.0,116.2],"g_torso":[-60.0,-138.8,117.5,145.0],"r_torso":[-60.0,-138.8,117.5,145.0],"g_head":[-48.8,-106.2,95.0,110.0],"r_head":[-131.2,-127.5,261.2,146.2],"r_cape":[-171.2,-8.8,198.8,288.8],"w_bokken":[-51.2,-25.0,256.2,37.5],"w_katana":[-53.8,-37.5,303.8,58.8],"b_leg":[-48.8,-7.5,128.8,215.0],"b_torso":[-151.2,-235.0,302.5,241.2],"b_head":[-115.0,-170.0,227.5,183.8],"b_arm":[-28.8,-16.2,96.2,181.2],"b_shield":[-110.0,-133.8,220.0,293.8],"s_body":[-87.5,-412.5,175.0,413.8],"s_post":[-26.2,-228.8,52.5,230.0],"s_bar":[-208.8,-40.0,417.5,82.5]};
+const PARTS={"w_odachi":[-81.2,-55.0,406.2,78.8],"w_dagger":[-33.8,-23.8,158.8,42.5],"w_spear":[-160.0,-18.8,486.2,70.0],"leg":[-37.5,-7.5,97.5,215.0],"arm":[-21.2,-8.8,60.0,116.2],"g_torso":[-60.0,-138.8,117.5,145.0],"r_torso":[-60.0,-138.8,117.5,145.0],"g_head":[-48.8,-106.2,95.0,110.0],"r_head":[-131.2,-127.5,261.2,146.2],"r_cape":[-171.2,-8.8,198.8,288.8],"w_bokken":[-51.2,-25.0,256.2,37.5],"w_katana":[-53.8,-37.5,303.8,58.8],"b_leg":[-48.8,-7.5,128.8,215.0],"b_torso":[-151.2,-235.0,302.5,241.2],"b_head":[-115.0,-170.0,227.5,183.8],"b_arm":[-28.8,-16.2,96.2,181.2],"b_shield":[-110.0,-133.8,220.0,293.8],"s_body":[-87.5,-412.5,175.0,413.8],"s_post":[-26.2,-228.8,52.5,230.0],"s_bar":[-208.8,-40.0,417.5,82.5]};
 const META={gakuto:[200,362,88,357],ronin:[296,379,190,374],fox:[404,399,180,395],twin:[391,384,197,367],oni:[348,414,158,410]};
 const IMG={},TINT={},SIL={};
 function load(key,src){return new Promise(res=>{const i=new Image();i.onload=()=>{IMG[key]=i;res()};i.onerror=res;i.src=src})}
@@ -55,7 +67,7 @@ let AC=null,master=null;const BUF={},lastPlay={};
 function audio(){
   if(AC){if(AC.state!=='running')AC.resume().catch(()=>{});return}
   const C=window.AudioContext||window.webkitAudioContext;if(!C||typeof SND==='undefined')return;
-  AC=new C();const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);master=AC.createGain();master.gain.value=.8;master.connect(comp);
+  AC=new C();const comp=AC.createDynamicsCompressor();comp.connect(AC.destination);master=AC.createGain();master.gain.value=.8*data.vol/100;master.connect(comp);
   for(const k in SND){BUF[k]=[];SND[k].forEach((b64,i)=>{const bin=atob(b64),u=new Uint8Array(bin.length);for(let j=0;j<bin.length;j++)u[j]=bin.charCodeAt(j);AC.decodeAudioData(u.buffer,b=>{BUF[k][i]=b},()=>{})})}
 }
 for(const ev of ['pointerdown','keydown','touchend'])addEventListener(ev,audio,true);
@@ -83,22 +95,48 @@ function part(name,px,py,rot=0,{g=false,sx=1,sy=1}={}){
 const SWING={1:[[-168,-135,-6],[-52,42,15]],2:[[14,125,10],[-132,-72,-8]],3:[[62,182,-10],[-96,-4,18]],4:[[-196,-175,-14],[-30,66,26]]};
 function poseFor(s){
   const t=s.t,br=Math.sin(t*2.6+(s.seed||0));
+  if(s.u)return ultPose(s.u.c,s.u.t,br);
   let p={armF:-28+br*3,wp:-50+br*4,armB:12-br*3,lean:br*.8,legF:-9,legB:9,crouch:2+br*2,hop:0,head:br*1.6};
   if(s.moving){const w=Math.sin(t*15+(s.seed||0));p={armF:38+w*8,wp:158,armB:-w*40,lean:13,legF:w*40,legB:-w*40,crouch:8,hop:Math.abs(Math.cos(t*15+(s.seed||0)))*14,head:0}}
   if(s.charge>0){const q=Math.min(1,s.charge),j=q>=1?Math.sin(t*50)*2:0;p={armF:-28-168*ease(q),wp:-50-125*ease(q)+j,armB:12+30*q,lean:-12*q,legF:-30*q,legB:30*q,crouch:40*q,hop:0,head:0}}
   if(s.dash){p={armF:42,wp:170,armB:55,lean:34,legF:-62,legB:52,crouch:22,hop:20,head:4}}
   if(s.atk!=null){
-    const q=s.atk,[a,b]=SWING[s.kind]||SWING[1],rest=[p.armF,p.wp,p.lean];
+    const set=s.w==='spear'?THRUST:SWING,q=s.atk,[a,b]=set[s.kind]||set[1],rest=[p.armF,p.wp,p.lean,0];
     let v;if(q<.16)v=rest.map((r,i)=>lerp(r,a[i],ease(q/.16)));
     else if(q<.42){const k=1-Math.pow(1-(q-.16)/.26,3);v=a.map((r,i)=>lerp(r,b[i],k))}
     else if(q<.66)v=b;else v=b.map((r,i)=>lerp(r,rest[i],ease((q-.66)/.34)));
     const m=Math.sin(Math.min(1,q/.7)*Math.PI);
-    p={...p,armF:v[0],wp:v[1],lean:v[2],legF:-30*m-9,legB:28*m+9,crouch:22*m,hop:s.kind===4?Math.sin(Math.min(1,q/.5)*Math.PI)*70:0,armB:40*m+12};
+    p={...p,armF:v[0],wp:v[1],lean:v[2],ext:v[3]||0,legF:-30*m-9,legB:28*m+9,crouch:22*m,hop:s.kind===4?Math.sin(Math.min(1,q/.5)*Math.PI)*70:0,armB:40*m+12};
   }
   if(s.hurt>0){p={...p,lean:-24,head:-8,armF:30,wp:100,armB:-50,crouch:14}}
   if(s.kneel){p={armF:4,wp:80,armB:10,lean:17+br*1.4,legF:-34,legB:32,crouch:58,hop:0,head:24}}
   if(s.raise){p={armF:-162+br*3,wp:-92,armB:20,lean:-4,legF:-14,legB:14,crouch:0,hop:0,head:-4}}
   return p;
+}
+/* 長槍：[手臂, 槍角度, 身體傾斜, 往前送] 拉弓→刺出 */
+const THRUST={1:[[52,-4,-8,-30],[-92,2,14,70]],2:[[40,-18,-6,-20],[-104,-12,12,80]],3:[[58,10,-10,-40],[-86,8,20,100]],4:[[70,0,-16,-60],[-96,0,28,140]]};
+const ULTSEQ={gakuto:{dur:1.15,dash:.34,land:.46,hit:.9},ronin:{dur:1.2,dash:.28,land:.82,hit:.84}};
+/* 絕招時身體怎麼動，只看進行到第幾秒，分身重播才會一模一樣 */
+function ultPose(char,t,br){
+  const k=(a,b)=>clamp((t-a)/(b-a),0,1),mix=(A,B,q)=>Object.fromEntries(Object.keys(A).map(n=>[n,lerp(A[n],B[n],q)]));
+  const base={armF:-28,wp:-50,armB:12,lean:0,legF:-9,legB:9,crouch:2,hop:0,head:br,ext:0};
+  const iai={armF:34,wp:150,armB:-20,lean:30,legF:-52,legB:46,crouch:70,hop:0,head:14,ext:0};
+  if(char==='gakuto'){
+    const fly={armF:-112,wp:4,armB:70,lean:40,legF:-70,legB:60,crouch:40,hop:24,head:6,ext:0};
+    const after={armF:-62,wp:34,armB:30,lean:18,legF:-48,legB:42,crouch:46,hop:0,head:16,ext:0};
+    const sheath={armF:18,wp:148,armB:-8,lean:6,legF:-20,legB:18,crouch:16,hop:0,head:22,ext:0};
+    if(t<.34)return mix(base,iai,ease(k(0,.2)));
+    if(t<.46)return fly;
+    if(t<.9)return mix(after,sheath,ease(k(.6,.88)));
+    return mix(sheath,base,ease(k(.95,1.15)));
+  }
+  if(t<.82){
+    const up=Math.sin(k(0,.82)*Math.PI*.55),spin=(t-.2)*22;
+    if(t<.68)return{armF:t<.2?-60:-90+Math.sin(spin)*110,wp:t<.2?-110:(spin*57)%360,armB:60+Math.cos(spin)*50,lean:Math.sin(spin)*14,legF:-48,legB:30,crouch:34,hop:up*190,head:0,ext:0};
+    const q=ease(k(.68,.82));return{armF:lerp(-196,-30,q),wp:lerp(-175,66,q),armB:30,lean:lerp(-16,30,q),legF:-40,legB:34,crouch:lerp(20,60,q),hop:lerp(190,0,q),head:0,ext:0};
+  }
+  const land={armF:-30,wp:66,armB:44,lean:28,legF:-46,legB:40,crouch:62,hop:0,head:14,ext:0};
+  return mix(land,base,ease(k(1,1.2)));
 }
 const ribbons=new Map();
 function ribbon(key,ax,ay,dir,n,len,color,w,alpha,dt,t){
@@ -131,8 +169,8 @@ function swordTrail(key,tip,mid,active,color,alpha,dt){
   }
   x.restore();
 }
-function drawHero(char,px,py,s,dir,pose,{ghost=false,alpha=1,key='h',dt=.016,t=0,swinging=false,trail=true}={}){
-  const g=ghost,ro=char==='ronin',o={g},hip=-205+pose.crouch,ls=(205-pose.crouch)/205,py2=py-pose.hop*s;
+function drawHero(char,px,py,s,dir,pose,{ghost=false,alpha=1,key='h',dt=.016,t=0,swinging=false,trail=true,w='base'}={}){
+  const g=ghost,ro=char==='ronin',o={g},W_=WEAPONS[w]||WEAPONS.base,blade=W_.art||(ro?'w_katana':'w_bokken'),hip=-205+pose.crouch,ls=(205-pose.crouch)/205,py2=py-pose.hop*s;
   const an=pose.lean*D,c=Math.cos(an),sn=Math.sin(an);
   const world=(fx,fy)=>{const rx=fx*c-(fy+205)*sn,ry=fx*sn+(fy+205)*c+hip;return[px+dir*rx*s,py2+ry*s]};
   /* 飄帶 */
@@ -140,13 +178,15 @@ function drawHero(char,px,py,s,dir,pose,{ghost=false,alpha=1,key='h',dt=.016,t=0
   ribbon(key,ax,ay,dir,ro?9:8,ro?11:9,SILMODE?'#100c0b':g?'#7d89a5':ro?'#2e5c70':'#e8dec8',(ro?26:17)*s*2.2,alpha,dt,t);
   x.save();x.globalAlpha=alpha;x.translate(px,py2);x.scale(dir*s,s);
   const arm=(sx,sy,a,front)=>{
-    if(front){const hx=sx-Math.sin(a*D)*92,hy=sy+Math.cos(a*D)*92;part(ro?'w_katana':'w_bokken',hx,hy,pose.wp*D,o)}
+    const hx=sx-Math.sin(a*D)*92,hy=sy+Math.cos(a*D)*92,e=pose.ext||0,wa=pose.wp*D;
+    if(front)part(blade,hx+Math.cos(wa)*e,hy+Math.sin(wa)*e,wa,o);
+    else if(w==='dagger')part(blade,hx,hy,(a+118)*D,o);
     part('arm',sx,sy,a*D,o);
   };
   if(trail&&!SILMODE){
-    const hx=28-Math.sin(pose.armF*D)*92,hy=-316+Math.cos(pose.armF*D)*92,w=pose.wp*D;
-    const at=L=>world(hx+Math.cos(w)*L,hy+Math.sin(w)*L);
-    swordTrail(key,at(ro?330:290),at(70),swinging,g?'#59627a':'#be2c22',g?.6:1,dt);
+    const hx=28-Math.sin(pose.armF*D)*92,hy=-316+Math.cos(pose.armF*D)*92,wa=pose.wp*D;
+    const at=L=>world(hx+Math.cos(wa)*L,hy+Math.sin(wa)*L);
+    swordTrail(key,at({odachi:350,dagger:150,spear:310}[w]||(ro?330:290)),at(w==='spear'?210:w==='dagger'?40:70),swinging,g?'#59627a':'#be2c22',g?.6:1,dt);
   }
   const upper=fn=>{x.save();x.translate(0,hip);x.rotate(an);x.translate(0,205);fn();x.restore()};
   upper(()=>{if(ro)part('r_cape',0,-325,(pose.lean*.6+Math.sin(t*3)*2+(Math.abs(pose.legF)>30?16:0))*D,o);arm(-26,-316,pose.armB,false)});
@@ -173,10 +213,21 @@ function paint(px,py,a,big,red){
 let slowT=0;
 let shake=0,zoom=0,time=0;
 const LIFE={cleave:.62,arc:.26,hit:.42,num:.7,text:.9,slam:.45,poof:.55,hurt:.4,dust:.4,ring:.45,rise:.7,spark:.6,flash:.22,cut:.3,shard:1.1,perfect:.9,crack:1.4,edge:.9,speed:.3};
-function add(f){particles.push({...f,age:-(f.delay||0),life:LIFE[f.k],seed:Math.random()*9})}
+function add(f){
+  if(f.k==='num'&&!data.nums)return;
+  if(data.lite&&(f.k==='spark'||f.k==='shard')&&Math.random()<.65)return;
+  particles.push({...f,age:-(f.delay||0),life:LIFE[f.k],seed:Math.random()*9});
+}
+LIFE.ultline=.7;LIFE.pierce=.24;LIFE.burst=.6;
 function spawn(list){
   for(const f of list){
-    if(f.k!=='ult')add(f.k==='arc'?{...f,delay:f.heavy?.1:.045}:f);
+    if(f.k==='arc'){
+      if(f.w==='spear')add({...f,k:'pierce',delay:f.heavy?.1:.05});
+      else{add({...f,delay:f.heavy?.1:.045,w:f.w});if(f.w==='dagger')add({...f,kind:f.kind===2?1:2,r:f.r*.82,delay:.09})}
+    }else if(f.k!=='ult'&&f.k!=='ulthit'&&f.k!=='whirl')add(f);
+    if(f.k==='ulthit')ultImpact(f);
+    if(f.k==='ultline')sfx('cleave');
+    if(f.k==='whirl')sfx('swing');
     if(f.k==='slam'){shake=9;add({k:'ring',x:f.x,y:f.y,r:f.r})}
     if(f.k==='cleave'){sfx('cleave');shake=f.hit?18:9;zoom=Math.max(zoom,f.hit?.11:.04);if(f.hit){add({k:'crack',x:f.bx,y:f.by+4});for(let i=0;i<22;i++)add({k:'spark',x:f.bx,y:f.by-50,a:f.a+(Math.random()-.5)*1.5,v:220+Math.random()*420})}}
     if(f.k==='text'&&!f.quiet)sfx(f.grey?'block':'break');
@@ -210,10 +261,26 @@ function drawParticles(dt){
     if(q>=1){particles.splice(i,1);continue}
     const out=1-Math.pow(1-q,3);
     if(p.k==='arc'){
-      const col=p.hero?'#be2c22':'#59627a',dirn=p.kind===2?-1:1,sp=p.heavy?2.5:p.kind===3?2.1:1.6;
+      const col=p.hero?'#be2c22':'#59627a',dirn=p.kind===2?-1:1,sp=p.heavy?2.5:p.kind===3?2.1:1.6,wide=p.w==='odachi'?1.6:p.w==='dagger'?.6:1;
       const lead=p.a-dirn*sp+2*dirn*sp*Math.min(1,q*2.8),tail=p.a-dirn*sp+2*dirn*sp*Math.max(0,q*1.7-.55);
       const a0=Math.min(lead,tail),a1=Math.max(lead,tail),R=p.r*(.85+out*.3),al=(1-q*q)*(p.hero?1:.6),cx=p.x+Math.cos(p.a)*10,cy=p.y-32+Math.sin(p.a)*10;
-      if(a1-a0>.05){brushArc(cx,cy,R,a0,a1,p.heavy?42:24,col,al);brushArc(cx,cy,R+4,a0+(a1-a0)*.2,a1,p.heavy?9:5,'#181514',al);brushArc(cx,cy,R-5,a0+(a1-a0)*.35,a1,4,'#fffaf0',al)}
+      if(a1-a0>.05){brushArc(cx,cy,R,a0,a1,(p.heavy?42:24)*wide,col,al);brushArc(cx,cy,R+4,a0+(a1-a0)*.2,a1,p.heavy?9:5,'#181514',al);brushArc(cx,cy,R-5,a0+(a1-a0)*.35,a1,4,'#fffaf0',al)}
+    }else if(p.k==='pierce'){
+      const col=p.hero?'#be2c22':'#59627a',k=ease(clamp(q*3,0,1)),L=p.r+46,al=(1-q*q)*(p.hero?1:.65);
+      x.save();x.translate(p.x,p.y-44);x.rotate(p.a);x.globalAlpha=al;
+      for(const[w,c]of[[p.heavy?30:18,'#181514'],[p.heavy?20:11,col],[4,'#fffaf0']]){x.fillStyle=c;x.beginPath();x.moveTo(18,0);x.quadraticCurveTo(L*.7*k,-w,L*k+14,0);x.quadraticCurveTo(L*.7*k,w,18,0);x.fill()}
+      x.strokeStyle='#181514';x.lineWidth=2.5;for(const s of[-1,1]){x.beginPath();x.moveTo(30,s*16);x.lineTo(30+(L-50)*k,s*(16-6*k));x.stroke()}
+      x.restore();
+    }else if(p.k==='ultline'){
+      const open=ease(clamp(q/.12,0,1)),fade=1-clamp((q-.4)/.6,0,1),dx=p.x1-p.x,dy=p.y1-p.y,L=Math.hypot(dx,dy)+120,an=Math.atan2(dy,dx);
+      x.save();x.translate(p.x,p.y-46);x.rotate(an);x.globalAlpha=fade;
+      for(const[w,c]of[[34,'#181514'],[18,p.hero?'#be2c22':'#59627a'],[6,'#fffaf0']]){x.fillStyle=c;x.beginPath();x.moveTo(-60,0);x.quadraticCurveTo(L*.45*open,-w,L*open-40,0);x.quadraticCurveTo(L*.45*open,w,-60,0);x.fill()}
+      x.restore();
+    }else if(p.k==='burst'){
+      x.save();x.translate(p.x,p.y);x.globalAlpha=1-q*q;
+      for(let j=0;j<(data.lite?7:16);j++){const a=j*.42+p.seed,r0=20+out*70,r1=r0+(1-q)*(50+(j*17)%60);const hw=(1-q)*(2.5+(j%4)*1.2);x.fillStyle=j%3?'#181514':'#be2c22';x.beginPath();x.moveTo(Math.cos(a)*r0-Math.sin(a)*hw,Math.sin(a)*r0+Math.cos(a)*hw);x.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);x.lineTo(Math.cos(a)*r0+Math.sin(a)*hw,Math.sin(a)*r0-Math.cos(a)*hw);x.fill()}
+      if(p.rose)for(let j=0;j<(data.lite?10:30);j++){const a=j*2.4,d=out*(60+(j*29)%130);x.fillStyle=j%3?'#e0473a':'#f4b8ae';x.save();x.translate(Math.cos(a)*d,Math.sin(a)*d*.75+q*q*50);x.rotate(a+q*9);x.beginPath();x.ellipse(0,0,8,4,0,0,7);x.fill();x.restore()}
+      x.restore();
     }else if(p.k==='hit'){
       x.save();x.translate(p.x,p.y);x.rotate(p.seed);x.fillStyle='#be2c22';x.globalAlpha=1-q*q;
       const n=p.big?18:10;for(let j=0;j<n;j++){const a=j*7.3/n*3+p.seed,d=(10+((j*13)%29))*(.35+out)*(p.big?2:1.1);x.beginPath();x.arc(Math.cos(a)*d,Math.sin(a)*d,(1-q)*(2+(j%4)*1.8),0,7);x.fill()}
@@ -272,6 +339,7 @@ function drawParticles(dt){
   }
 }
 function ambient(dt){
+  if(data.lite)return;
   while(motes.length<18)motes.push({x:Math.random()*W,y:Math.random()*H,v:18+Math.random()*30,r:2+Math.random()*4,a:Math.random()*7,red:motes.length%3===0});
   for(const m of motes){
     m.y+=m.v*dt;m.x+=(Math.sin(time*1.3+m.a)*18-14)*dt;m.a+=dt*2;
@@ -284,6 +352,7 @@ function cover(k=1,dx=0,im=IMG.bg){const sc=Math.max(W/450,VH/800)*k,w=450*sc,h=
 const air=Array.from({length:70},(_,i)=>({x:(i*97)%520,y:(i*211)%1000,k:(i*37)%100/100}));
 function scenery(dt){
   const sc=Math.max(W/450,VH/800),ox=(W-450*sc)/2,oy=(VH-800*sc)/2,pt=(px,py)=>[ox+px*sc,oy+py*sc];
+  if(data.lite)return;
   x.save();
   if(G.n===1){
     for(let i=0;i<22;i++){const m=air[i];m.y+=(34+m.k*40)*dt;m.x+=(Math.sin(time*1.4+i)*26-16)*dt;if(m.y>VH+20){m.y=-20;m.x=(m.x+233)%520}if(m.x<-30)m.x+=520;
@@ -337,11 +406,11 @@ function newLevel(n){
 }
 function startRound(){
   const c=CHARS[data.char],maxhp=100+20*data.up.hp;
-  clearDecal();trails.clear();slowT=0;
+  clearDecal();trails.clear();slowT=0;const wp=weaponNow();
   G.t=0;G.i=0;G.mode='ready';G.wait=G.round?1:1.9;G.waitT=G.wait;G.buf=null;G.freeze=0;G.snaps=[];G.fx=[];G.dmg=0;
-  G.hero={x:225,y:590,face:-Math.PI/2,char:data.char,hp:maxhp,maxhp,cd:0,dcd:0,dash:null,inv:0,act:0,dur:.3,kind:1,combo:0,ct:0,hurt:0,charge:0,boost:false,moving:false,id:'h'};G.ultStart=G.ult;G.cine=null;
-  G.rec={char:data.char,frames:[]};
-  G.clones=G.recs.map((r,i)=>({x:225,y:590,face:-Math.PI/2,char:r.char,alive:true,rec:r,act:0,dur:.3,kind:1,moving:false,id:'c'+i}));
+  G.hero={x:225,y:590,face:-Math.PI/2,char:data.char,hp:maxhp,maxhp,cd:0,dcd:0,dash:null,inv:0,act:0,dur:.3,kind:1,combo:0,ct:0,hurt:0,charge:0,boost:false,moving:false,id:'h',w:wp,u:null};G.ultStart=G.ult;G.cine=null;
+  G.rec={char:data.char,w:wp,frames:[],lastHit:-1};
+  G.clones=G.recs.map((r,i)=>({x:225,y:590,face:-Math.PI/2,char:r.char,w:r.w||'base',alive:true,rec:r,u:null,act:0,dur:.3,kind:1,moving:false,id:'c'+i}));
   G.boss={x:225,y:G.n===1?420:400,face:Math.PI/2,hp:G.L.hp,target:G.clones[0]||G.hero,atkT:G.n===1?1.5:1.7,warn:null,broken:0,k:0,flash:0,moving:false};
   G.combo=0;G.comboT=0;G.tookHit=false;
   input=noInput();
@@ -350,11 +419,13 @@ function fx(o){G.fx.push(o)}
 function strike(a,ev,isHero){
   const b=G.boss,L=G.L;
   a.kind=ev.k||1;a.dur=ev.h?.46:.3;a.act=a.dur;a.face=ev.a;
-  if(ev.ult){
-    b.hp=Math.max(0,b.hp-ev.d);b.flash=.1;G.dmg+=ev.d;if(G.n===2)b.broken=Math.max(b.broken,2);
-    fx({k:'ult',char:ev.ult,hero:isHero,d:Math.round(ev.d),bx:b.x,by:b.y});return;
+  if(ev.ult){fx({k:'ult',char:ev.ult,hero:isHero,bx:b.x,by:b.y});return}
+  if(ev.uh){
+    /* 絕招真正砍到的那一刻 */
+    b.hp=Math.max(0,b.hp-ev.d);b.flash=.16;b.cutT=.6;G.dmg+=ev.d;if(G.n===2)b.broken=Math.max(b.broken,2);
+    fx({k:'ulthit',char:ev.uh,hero:isHero,d:Math.round(ev.d),bx:b.x,by:b.y});if(isHero)G.freeze=.14;return;
   }
-  fx({k:'arc',x:ev.x,y:ev.y,a:ev.a,r:ev.r,heavy:ev.h,hero:isHero,kind:ev.k||1});
+  fx({k:'arc',x:ev.x,y:ev.y,a:ev.a,r:ev.r,heavy:ev.h,hero:isHero,kind:ev.k||1,w:a.w});
   const reached=Math.hypot(b.x-ev.x,b.y-ev.y)<=ev.r+L.radius+4;
   if(ev.h&&isHero){fx({k:'cleave',x:ev.x,y:ev.y,a:ev.a,hit:reached,bx:b.x,by:b.y});G.freeze=.08}
   if(!reached) return;
@@ -366,19 +437,45 @@ function strike(a,ev,isHero){
   b.hp=Math.max(0,b.hp-ev.d);b.flash=.1;G.dmg+=ev.d;
   fx({k:'hit',x:b.x+(ev.x-b.x)*.25,y:b.y-48,big:ev.h});
   fx({k:'num',x:b.x+(Math.random()*44-22),y:b.y-112,s:Math.round(ev.d),hero:isHero});
-  if(isHero){G.ult=Math.min(100,G.ult+2);G.freeze=ev.h?.2:.04;G.combo++;G.comboT=1.6;G.best=Math.max(G.best,G.combo)}
+  if(isHero){G.ult=Math.min(100,G.ult+WEAPONS[a.w].gauge);G.freeze=ev.h?.2:.04;G.combo++;G.comboT=1.6;G.best=Math.max(G.best,G.combo)}
+}
+/* 絕招動作：移動位置＋特效。回傳 true 代表這一格剛好砍中 */
+function startUltMove(h){
+  const b=G.boss,S=ULTSEQ[h.char];
+  let dx=b.x-h.x,dy=b.y-h.y;const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;
+  const far=G.L.radius+74,near=G.L.radius+30,sign=h.char==='gakuto'?1:-1,d=h.char==='gakuto'?far:near;
+  const to={x:clamp(b.x+dx*d*sign,BOUND.x0,BOUND.x1),y:clamp(b.y+dy*d*sign*.8,BOUND.y0,BOUND.y1)};
+  h.seq={c:h.char,t:0,from:{x:h.x,y:h.y},to,face:Math.atan2(dy,dx),dur:S.dur};
+}
+function ultMove(h){
+  const q=h.seq,S=ULTSEQ[q.c],was=q.t;q.t+=DT;const t=q.t,at=v=>was<v&&t>=v;
+  const move=q.c==='gakuto'?ease(clamp((t-S.dash)/(S.land-S.dash),0,1)):ease(clamp(t/S.dash,0,1));
+  h.x=lerp(q.from.x,q.to.x,move);h.y=lerp(q.from.y,q.to.y,move);h.moving=false;h.face=q.face;h.u={c:q.c,t};
+  if(q.c==='gakuto'){
+    if(at(.02))fx({k:'ring',x:h.x,y:h.y,r:70});
+    if(at(S.dash)){fx({k:'ultline',x:q.from.x,y:q.from.y,x1:q.to.x,y1:q.to.y,hero:true});fx({k:'dust',x:h.x,y:h.y})}
+    if(at(S.land))fx({k:'dust',x:h.x,y:h.y});
+  }else{
+    if(at(.02))fx({k:'dust',x:h.x,y:h.y});
+    for(let i=0;i<6;i++)if(at(.22+i*.08)){const a=q.face+i*2.2;h.face=a;fx({k:'arc',x:h.x,y:h.y-ultPose('ronin',t,0).hop*.27,a,r:96,heavy:i%3===2,hero:true,kind:i%2+1});fx({k:'whirl'})}
+    if(t>.2&&t<.68)h.face=Math.floor(t*14)%2?q.face:q.face+Math.PI;
+  }
+  if(t>=q.dur){h.seq=null;h.u=null}
+  return at(S.hit);
 }
 function step(){
   if(G.mode==='ready'){G.wait-=DT;if(G.wait<=0){G.mode='play';input=Object.assign(noInput(),{mx:input.mx,my:input.my})}return}
   if(G.mode!=='play'&&G.mode!=='tut') return;
-  const tut=G.mode==='tut',h=G.hero,c=CHARS[h.char],b=G.boss;
+  const tut=G.mode==='tut',h=G.hero,c=CHARS[h.char],W_=WEAPONS[h.w],b=G.boss;
   G.fx=[];
   h.cd-=DT;h.dcd-=DT;h.inv-=DT;h.act-=DT;h.ct-=DT;h.hurt-=DT;G.comboT-=DT;if(G.comboT<=0)G.combo=0;
   /* 玩家 */
-  let ev=null;
+  let ev=null,landed=false;
+  if(h.seq){input.dash=null;input.slash=input.ult=false;G.buf=null;h.inv=Math.max(h.inv,.25);landed=ultMove(h)}
   if(input.dash&&h.dcd<=0){const l=Math.hypot(input.dash.x,input.dash.y)||1;h.dash={x:input.dash.x/l,y:input.dash.y/l,t:.16};h.inv=.34;h.dcd=1.2-.12*data.up.dash;h.from={x:h.x,y:h.y,t:G.t};sfx('dash');fx({k:'dust',x:h.x,y:h.y})}
   input.dash=null;
-  if(h.dash){h.x+=h.dash.x*560*DT;h.y+=h.dash.y*560*DT;h.dash.t-=DT;h.moving=true;
+  if(h.seq){}
+  else if(h.dash){h.x+=h.dash.x*560*DT;h.y+=h.dash.y*560*DT;h.dash.t-=DT;h.moving=true;
     /* 可以穿過敵人：時間到了還卡在身上，就沿原方向滑出去 */
     if(h.dash.t<=0&&(dist(h,b)>=G.L.radius+14||h.dash.t<-.25))h.dash=null}
   else{
@@ -391,30 +488,36 @@ function step(){
   const to=Math.atan2(b.y-h.y,b.x-h.x);
   if(input.ult&&G.ult>=100){
     /* 絕招：不管距離，盾也擋不住 */
-    G.ult=0;G.buf=null;h.dash=null;h.combo=0;h.inv=.7;h.cd=.35;
-    ev={x:0,y:0,a:to,r:999,d:c.dmg*ULT[h.char].mul*(1+.08*data.up.atk),h:true,k:4,ult:h.char};
+    G.ult=0;G.buf=null;h.dash=null;h.combo=0;h.charge=0;h.inv=.7;h.cd=ULTSEQ[h.char].dur;h.act=0;
+    startUltMove(h);h.u={c:h.char,t:0};
+    ev={x:0,y:0,a:to,r:999,d:0,ult:h.char};
   }else if(G.buf&&h.cd<=0){
-    const boost=h.boost;h.boost=false;G.buf=null;h.combo=h.ct>0?h.combo%3+1:1;h.ct=c.cd+.45;
-    const d=dist(h,b),reach=c.range+G.L.radius,near=d<reach+46;
+    const boost=h.boost;h.boost=false;G.buf=null;h.combo=h.ct>0?h.combo%3+1:1;h.ct=c.cd*W_.cd+.45;
+    const d=dist(h,b),rng=c.range*W_.range,reach=rng+G.L.radius,near=d<reach+46;
     if(near&&!h.dash&&d>reach-4){h.x+=Math.cos(to)*(d-reach+10);h.y+=Math.sin(to)*(d-reach+10)}
-    ev={x:0,y:0,a:near?to:h.face,r:c.range,d:c.dmg*(boost?2:1)*(1+.08*data.up.atk),h:boost,k:boost?4:h.combo};sfx(boost?'heavy':'swing');
-    h.cd=c.cd;
+    ev={x:0,y:0,a:near?to:h.face,r:rng,d:c.dmg*W_.dmg*(boost?2:1)*(1+.08*data.up.atk),h:boost,k:boost?4:h.combo};sfx(boost?'heavy':'swing');
+    h.cd=c.cd*W_.cd;
   }
   input.ult=false;
   h.x=clamp(h.x,BOUND.x0,BOUND.x1);h.y=clamp(h.y,BOUND.y0,BOUND.y1);
   /* 不能穿過敵人 */
   const push=a=>{const d=dist(a,b),min=G.L.radius+14;if(d<min){const an=d?Math.atan2(a.y-b.y,a.x-b.x):Math.PI/2;a.x=b.x+Math.cos(an)*min;a.y=b.y+Math.sin(an)*min}};
-  if(!h.dash)push(h);
+  if(!h.dash&&!h.seq)push(h);
+  if(landed)ev={x:0,y:0,a:h.face,r:999,d:c.dmg*ULT[h.char].mul*(1+.08*data.up.atk),uh:h.char};
   if(ev){ev.x=h.x;ev.y=h.y}
-  if(!tut)G.rec.frames.push({x:h.x,y:h.y,face:h.face,moving:h.moving,dash:!!h.dash,charge:h.charge,ev});
+  if(!tut)G.rec.frames.push({x:h.x,y:h.y,face:h.face,moving:h.moving,dash:!!h.dash,charge:h.charge,ev,u:h.u&&{...h.u}});
+  if(!tut&&ev&&ev.uh)G.rec.lastHit=G.rec.frames.length-1;
   if(ev)strike(h,ev,true);
-  if(tut){b.flash-=DT;b.hp=G.L.hp;tutCheck(ev);return}
+  if(tut){b.flash-=DT;b.cutT-=DT;b.hp=G.L.hp;tutCheck(ev);return}
   /* 分身 */
   for(const cl of G.clones){
     cl.act-=DT;if(!cl.alive)continue;
     const f=cl.rec.frames[G.i];
-    if(!f){cl.moving=false;continue}
-    cl.x=f.x;cl.y=f.y;cl.moving=f.moving;cl.dash=f.dash;cl.charge=f.charge;if(cl.act<=0)cl.face=f.face;
+    if(!f){cl.moving=false;cl.u=null;continue}
+    cl.x=f.x;cl.y=f.y;cl.moving=f.moving;cl.dash=f.dash;cl.charge=f.charge;if(cl.act<=0||f.u)cl.face=f.face;
+    if(f.u&&f.u.c==='gakuto'){const S=ULTSEQ.gakuto;if(cl.u&&cl.u.t<S.dash&&f.u.t>=S.dash){const e=cl.rec.frames[Math.min(cl.rec.frames.length-1,G.i+8)];fx({k:'ultline',x:cl.x,y:cl.y,x1:e.x,y1:e.y,hero:false})}}
+    if(f.u&&f.u.c==='ronin')for(let i=0;i<6;i++){const at=.22+i*.08;if(cl.u&&cl.u.t<at&&f.u.t>=at)fx({k:'arc',x:cl.x,y:cl.y-ultPose('ronin',f.u.t,0).hop*.27,a:f.face+i*2.2,r:96,heavy:i%3===2,hero:false,kind:i%2+1})}
+    cl.u=f.u;
     if(f.pf&&G.n===2){b.broken=Math.max(b.broken,2);fx({k:'text',x:b.x,y:b.y-130,s:'破盾'})}
     if(f.ev)strike(cl,f.ev,false);
   }
@@ -422,11 +525,13 @@ function step(){
   G.i++;G.t+=DT;
   G.snaps.push(view());
   if(b.hp<=0)return win();
-  if(G.t>=ROUND-1e-6||h.hp<=0)endRound();
+  /* 時間到了但絕招還沒砍下去，等它砍完 */
+  const pending=h.seq||G.clones.some(c=>c.alive&&G.i<=c.rec.lastHit);
+  if((G.t>=ROUND-1e-6&&!pending)||h.hp<=0)endRound();
 }
 function bossStep(){
   const b=G.boss,h=G.hero;
-  b.flash-=DT;b.broken-=DT;b.slam-=DT;b.moving=false;
+  b.flash-=DT;b.broken-=DT;b.slam-=DT;b.cutT-=DT;b.moving=false;
   const alive=[...G.clones.filter(c=>c.alive),h];
   /* 目標：有明顯更近的人才換 */
   let near=alive.reduce((a,c)=>dist(c,b)<dist(a,b)?c:a,alive[0]);
@@ -464,10 +569,10 @@ function bossStep(){
 }
 function view(){
   const h=G.hero,b=G.boss;
-  const act=(a,ghost)=>({x:a.x,y:a.y,face:a.face,char:a.char,id:a.id,ghost,act:a.act,dur:a.dur,kind:a.kind,dash:!!a.dash,charge:a.charge||0,hurt:ghost?0:a.hurt,moving:a.moving,inv:ghost?0:a.inv});
+  const act=(a,ghost)=>({x:a.x,y:a.y,face:a.face,char:a.char,id:a.id,ghost,act:a.act,dur:a.dur,kind:a.kind,w:a.w,u:a.u&&{...a.u},dash:!!a.dash,charge:a.charge||0,hurt:ghost?0:a.hurt,moving:a.moving,inv:ghost?0:a.inv});
   return{t:G.t,round:G.round,fx:G.fx,
     a:[...G.clones.filter(c=>c.alive).map(c=>act(c,true)),act(h,false)],
-    b:{x:b.x,y:b.y,face:b.face,hp:b.hp,flash:b.flash,broken:b.broken,slam:b.slam||0,moving:b.moving,warn:b.warn&&{...b.warn}},
+    b:{x:b.x,y:b.y,face:b.face,hp:b.hp,flash:b.flash,broken:b.broken,slam:b.slam||0,cut:b.cutT||0,moving:b.moving,warn:b.warn&&{...b.warn}},
     hp:h.hp,maxhp:h.maxhp,combo:G.combo,dcd:h.dcd};
 }
 function endRound(){
@@ -528,10 +633,11 @@ function drawGuard(b,wind){
 }
 function drawActor(a,dt,t){
   const dir=Math.cos(a.face)<-.05?-1:1,atk=a.act>0?1-a.act/a.dur:null;
-  const pose=poseFor({t,moving:a.moving,atk,kind:a.kind,dash:a.dash,hurt:a.hurt,charge:a.charge,seed:a.ghost?a.id.charCodeAt(1):0});
+  const pose=poseFor({t,moving:a.moving,atk,kind:a.kind,dash:a.dash,hurt:a.hurt,charge:a.charge,w:a.w,u:a.u,seed:a.ghost?a.id.charCodeAt(1):0});
   shadow(a.x,a.y,24-pose.hop*.05);
-  if(a.dash)for(let i=3;i>0;i--)if(i<3)drawHero(a.char,a.x-Math.cos(a.face)*i*34,a.y-Math.sin(a.face)*i*34,.27,dir,pose,{ghost:true,alpha:.22*(3-i),key:a.id+'d'+i,dt,t,trail:false});
-  drawHero(a.char,a.x,a.y,.27,dir,pose,{ghost:a.ghost,alpha:a.ghost&&!SILMODE?.7:(a.inv>0&&Math.floor(t*20)%2?.5:1),key:a.id,dt,t,swinging:atk!=null&&atk>.14&&atk<.6});
+  if(a.dash)for(let i=3;i>0;i--)if(i<3)drawHero(a.char,a.x-Math.cos(a.face)*i*34,a.y-Math.sin(a.face)*i*34,.27,dir,pose,{ghost:true,alpha:.22*(3-i),key:a.id+'d'+i,dt,t,trail:false,w:a.w});
+  const uq=a.u,flying=uq&&(uq.c==='gakuto'?uq.t>.34&&uq.t<.5:uq.t>.2&&uq.t<.82);
+  drawHero(a.char,a.x,a.y,.27,dir,pose,{ghost:a.ghost,alpha:a.ghost&&!SILMODE?.7:(a.inv>0&&!uq&&Math.floor(t*20)%2?.5:1),key:a.id,dt,t,w:a.w,swinging:flying||(atk!=null&&atk>.14&&atk<.6)});
   if(!a.ghost&&G.hero.boost&&(G.mode==='play'||G.mode==='tut')){x.save();x.translate(a.x,a.y);x.scale(1,.38);brushArc(0,0,42,time*6,time*6+5,9,'#ffb02e',.95);x.restore()}
 }
 function drawScene(v,dt,split=0){
@@ -544,6 +650,7 @@ function drawScene(v,dt,split=0){
     (G.n===1?drawStake:drawGuard)(b,wind);
     if(G.n===2&&b.broken>0)txt('破盾！',b.x,b.y+26,17,'#be2c22');
   };
+  if(b.cut>0)split=Math.max(split,Math.sin(Math.min(1,(.6-b.cut)/.6)*Math.PI)*.32);
   const list=[...v.a,{boss:1,y:b.y}].sort((p,q)=>p.y-q.y);
   for(const a of list){
     if(!a.boss){drawActor(a,dt,v.t+(G.mode==='ready'?time:0));continue}
@@ -591,14 +698,14 @@ function drawHUD(v,dt){
 function drawStick(){
   x.save();x.translate(0,VH-800);
   const g=x.createLinearGradient(0,620,0,H);g.addColorStop(0,'rgba(24,21,20,0)');g.addColorStop(1,'rgba(24,21,20,.55)');x.fillStyle=g;x.fillRect(0,620,W,H-620);
-  const on=ptr&&ptr.moved>8,bx=on?ptr.ax:88,by=on?ptr.ay-(VH-800):712;
+  const home=data.lefty?W-88:88,on=ptr&&ptr.moved>8,bx=on?ptr.ax:home,by=on?ptr.ay-(VH-800):712;
   let dx=on?ptr.x-ptr.ax:0,dy=on?ptr.y-ptr.ay:0;const l=Math.hypot(dx,dy);if(l>42){dx*=42/l;dy*=42/l}
   x.save();x.globalAlpha=on?.95:.7;x.translate(bx,by);
   x.fillStyle='rgba(246,240,226,.35)';x.beginPath();x.arc(0,0,54,0,7);x.fill();brushArc(0,0,54,-1.2,4.6,8,'#181514',.8);
   x.fillStyle='#181514';x.beginPath();x.arc(dx,dy,25,0,7);x.fill();x.strokeStyle='#f6f0e2';x.lineWidth=2;x.beginPath();x.arc(dx,dy,18,0,7);x.stroke();
   x.fillStyle='#181514';for(let i=0;i<4;i++){x.save();x.rotate(i*Math.PI/2);x.beginPath();x.moveTo(0,-72);x.lineTo(7,-62);x.lineTo(-7,-62);x.fill();x.restore()}
-  x.restore();txt('移動',88,784,13,'#f6f0e2','center',700);
-  if(G.mode==='tut'&&G.tut.i===0){const k=(time*1.4)%1;x.strokeStyle=`rgba(190,44,34,${1-k})`;x.lineWidth=6;x.beginPath();x.arc(88,712,58+k*34,0,7);x.stroke()}
+  x.restore();txt('移動',home,784,13,'#f6f0e2','center',700);
+  if(G.mode==='tut'&&G.tut.i===0){const k=(time*1.4)%1;x.strokeStyle=`rgba(190,44,34,${1-k})`;x.lineWidth=6;x.beginPath();x.arc(home,712,58+k*34,0,7);x.stroke()}
   x.restore();
 }
 const SLAY=2.7,PERFECT=.28;
@@ -614,7 +721,7 @@ function renderFight(dt){
   const sl=G.mode==='slay'?G.slay:-1,sil=sl>=0&&sl<1.45,full=(c)=>{x.fillStyle=c;x.fillRect(-80,-OY-80,W+160,VH+160)};
   cover(1,0,IMG['bg'+G.n]);if(!sil)scenery(dt);
   x.save();x.translate(0,OY);
-  if(shake>.3){if(data.shake)x.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=Math.pow(.0004,dt)}
+  if(shake>.3){x.translate((Math.random()-.5)*shake*data.shake/2,(Math.random()-.5)*shake*data.shake/2);shake*=Math.pow(.0004,dt)}
   let z=1+zoom,zx=v.b.x,zy=v.b.y-60;zoom*=Math.pow(.002,dt);
   if(G.mode==='ready'&&!G.round){const q=1-G.wait/G.waitT;z=1+.35*(1-ease(clamp((q-.45)/.5,0,1)))}
   if(sl>=0)z=sl<1.45?1.16+.1*sl:1.22;
@@ -683,21 +790,25 @@ function renderFight(dt){
 
 /* ---------- 絕招演出 ---------- */
 function startCine(f){
-  G.cine={...f,t:0,dur:f.hero?2.3:.75,name:ULT[f.char].name};particles.length=0;slowT=0;
+  G.cine={...f,t:0,dur:f.hero?(data.quickUlt?.8:2.1):.75,name:ULT[f.char].name};particles.length=0;slowT=0;
   sfx(f.hero?'kill':'swing');if(f.hero)sfx('charge');
 }
-function cineEnd(c){
-  shake=c.hero?22:10;zoom=c.hero?.1:.04;const y=c.by-50;
-  add({k:'flash'});add({k:'crack',x:c.bx,y:c.by+4});add({k:'num',x:c.bx,y:y-70,s:c.d,hero:c.hero});add({k:'ring',x:c.bx,y:y,r:120});
-  paint(c.bx,y+50,-.3,true,true);paint(c.bx,y+50,2.6,true,false);
-  for(let i=0;i<(c.hero?36:16);i++)add({k:'spark',x:c.bx,y,a:i*.175,v:200+Math.random()*380});
+function cineEnd(c){shake=c.hero?8:4;add({k:'flash'})}
+function ultImpact(f){
+  const y=f.by-50,rose=f.char==='ronin';
+  sfx(f.hero?'kill':'cleave');shake=f.hero?24:12;zoom=Math.max(zoom,f.hero?.11:.04);
+  add({k:'flash'});add({k:'crack',x:f.bx,y:f.by+4});add({k:'burst',x:f.bx,y,rose});add({k:'num',x:f.bx,y:y-74,s:f.d,hero:f.hero});add({k:'ring',x:f.bx,y,r:130});
+  if(rose)add({k:'crack',x:f.bx+30,y:f.by+16});
+  else add({k:'cut',x:f.bx,y,a:-.3,len:330});
+  paint(f.bx,y+50,-.3,true,true);paint(f.bx,y+50,2.6,true,false);
+  for(let i=0;i<(f.hero?34:16);i++)add({k:'spark',x:f.bx,y,a:i*.18,v:200+Math.random()*400});
 }
 function stroke2(L,w,prog,cols){
   /* 一道兩頭尖的刀痕，從左掃到右 */
   const l=L*prog;if(l<4)return;
   cols.forEach((c,i)=>{const ww=w*(1-i*.38);x.fillStyle=c;x.beginPath();x.moveTo(-L/2,0);x.quadraticCurveTo(-L/2+l/2,-ww,-L/2+l,0);x.quadraticCurveTo(-L/2+l/2,ww,-L/2,0);x.fill()});
 }
-function petals(n,T){for(let i=0;i<n;i++){const px=((i*73+T*(140+i%5*40))%(W+80))-40,py=((i*131+T*(90+i%7*30))%(VH+60))-30;x.save();x.translate(px,py);x.rotate(T*4+i);x.fillStyle=i%3?'#e0473a':'#f4b8ae';x.beginPath();x.ellipse(0,0,7,3.5,0,0,7);x.fill();x.restore()}}
+function petals(n,T){if(data.lite)n=n/3;for(let i=0;i<n;i++){const px=((i*73+T*(140+i%5*40))%(W+80))-40,py=((i*131+T*(90+i%7*30))%(VH+60))-30;x.save();x.translate(px,py);x.rotate(T*4+i);x.fillStyle=i%3?'#e0473a':'#f4b8ae';x.beginPath();x.ellipse(0,0,7,3.5,0,0,7);x.fill();x.restore()}}
 function drawCine(v,dt){
   const c=G.cine;if(!c)return;const T=c.t,rose=c.char==='ronin',bx=c.bx,by=c.by+OY-50;
   x.save();
@@ -736,28 +847,30 @@ function drawCine(v,dt){
     x.fillStyle=`rgba(246,240,226,${1-clamp((q-.45)/.55,0,1)})`;x.fillRect(0,0,W,VH);
     x.save();x.translate(225,by);x.rotate(rose?.38:-.16);x.globalAlpha=1-clamp((q-.55)/.45,0,1);stroke2(1150,110,ease(clamp(q/.2,0,1)),['#181514','#be2c22','#fffaf0']);x.restore();
     if(rose)petals(70,T);
-    x.globalAlpha=1-clamp((q-.7)/.3,0,1);stamp(c.name,225,by-170,rose?96:88,(q-.12)*5,'#181514','#f6f0e2');stamp(String(c.d),225,by+150,92,(q-.3)*5,'#be2c22','#f6f0e2');
+    x.globalAlpha=1-clamp((q-.7)/.3,0,1);stamp(c.name,225,by-170,rose?96:88,(q-.12)*5,'#181514','#f6f0e2');
   }
   x.restore();
 }
 
 /* ---------- 選單場景與開場 ---------- */
+let charTab='char',previewW='base',heroWeapon='base';
 let scene='home',acts={t:0,next:1.2,q:null,kind:1,left:0},preview='gakuto';
 function flourish(n){acts.left=n||1+(Math.random()*3|0);acts.q=0;acts.kind=1;acts.loud=!!n;swingFx()}
 let heroAt=null;
 function swingFx(){
   if(!heroAt)return;const[px,py,s]=heroAt,k=acts.kind;
-  add({k:'arc',x:px+10,y:py-s*180,a:k===2?-.5:k===3?.1:.35,r:s*250,hero:true,kind:k,heavy:k===3,delay:.07});if(acts.loud)sfx('swing');
+  add({k:heroWeapon==='spear'?'pierce':'arc',x:px+10,y:py-s*180,a:heroWeapon==='spear'?0:k===2?-.5:k===3?.1:.35,r:s*250,w:heroWeapon,hero:true,kind:k,heavy:k===3,delay:.07});if(acts.loud)sfx('swing');
 }
 function heroIdle(char,px,py,s,dt,state={}){
-  heroAt=[px,py,s];
+  heroAt=[px,py,s];heroWeapon=(scene==='chars'&&charTab==='weapon')?previewW:weaponNow();
   acts.t+=dt;acts.next-=dt;
   if(acts.q!=null){acts.q+=dt/.42;if(acts.q>=(acts.left>1?.72:1)){if(--acts.left>0){acts.kind=acts.kind%3+1;acts.q=0;swingFx()}else{acts.q=null;acts.next=2.4+Math.random()*1.6}}}
   else if(acts.next<=0&&!state.kneel&&!state.raise)flourish();
-  const pose=poseFor({t:acts.t,atk:acts.q,kind:acts.kind,...state});
+  const w=(scene==='chars'&&charTab==='weapon')?previewW:weaponNow();
+  const pose=poseFor({t:acts.t,atk:acts.q,kind:acts.kind,w,...state});
   shadow(px,py+4,s*120);
-  if(acts.q!=null)drawHero(char,px-34*s,py,s,1,poseFor({t:acts.t,atk:Math.max(0,acts.q-.14),kind:acts.kind}),{ghost:true,alpha:.3,key:'mg',dt,t:acts.t,trail:false});
-  drawHero(char,px,py,s,1,pose,{key:'menu'+char,dt,t:acts.t,swinging:acts.q!=null&&acts.q>.14&&acts.q<.6});
+  if(acts.q!=null)drawHero(char,px-34*s,py,s,1,poseFor({t:acts.t,atk:Math.max(0,acts.q-.14),kind:acts.kind,w}),{ghost:true,alpha:.3,key:'mg',dt,t:acts.t,trail:false,w});
+  drawHero(char,px,py,s,1,pose,{w,key:'menu'+char,dt,t:acts.t,swinging:acts.q!=null&&acts.q>.14&&acts.q<.6});
 }
 function renderMenu(dt){
   if(scene==='ups')cover(1,0,IMG.dojo);else backdrop(dt);
@@ -917,7 +1030,7 @@ function buttons(){
   d.style.setProperty('--cd',clamp(h.dcd/1.2,0,1));d.classList.toggle('wait',h.dcd>0);
   a.classList.toggle('hold',!!hold);a.classList.toggle('full',h.boost);
   const u=document.getElementById('ult');u.style.setProperty('--q',G.ult/100);u.classList.toggle('ready',G.ult>=100);
-  a.classList.toggle('near',G.mode==='play'&&dist(h,G.boss)<CHARS[h.char].range+G.L.radius+46);
+  a.classList.toggle('near',G.mode==='play'&&dist(h,G.boss)<reachOf(h.char,h.w)+G.L.radius+46);
 }
 const keys={};
 addEventListener('keydown',e=>{if(e.repeat)return;const k=e.key.toLowerCase();keys[k]=1;
@@ -958,23 +1071,138 @@ function showHome(){
 }
 function settings(){
   const sw=(k,name,desc)=>`<button class="opt" data-k="${k}"><span><b>${name}</b><small>${desc}</small></span><em class="sw ${data[k]?'on':''}"><i></i></em></button>`;
+  const seg=(k,name,list)=>`<div class="opt"><span><b>${name}</b></span><span class="pick">${list.map(([v,t])=>`<button data-set="${k}" data-v="${v}" class="${data[k]===v?'on':''}">${t}</button>`).join('')}</span></div>`;
+  const go_=(k,name,desc,mark='▶')=>`<button class="opt" data-k="${k}"><span><b>${name}</b><small>${desc}</small></span><em class="go2">${mark}</em></button>`;
   const d=document.createElement('div');d.className='sheetwrap';
-  d.innerHTML=`<div class="sheet"><h3>設定</h3>${sw('shake','畫面震動','打擊和受傷時晃動')}${sw('slow','見切慢動作','完美閃避時放慢時間')}
-    <button class="opt" data-k="tut"><span><b>重看教學</b><small>一步一步練一次</small></span><em class="go2">▶</em></button>
-    <button class="opt" data-k="intro"><span><b>重看開場</b><small>播一次長版動畫</small></span><em class="go2">▶</em></button>
-    ${sw('sound','音效','揮刀、打擊和介面聲音')}
-    <button class="btn small red" data-k="x">完 成</button></div>`;
-  ui.firstChild.appendChild(d);
-  const close=()=>{d.classList.add('out');setTimeout(()=>d.remove(),260)};
+  d.innerHTML=`<div class="sheet full"><h3>設定</h3><div class="setbody">
+    <h5>說明</h5>${go_('tut','遊戲教學','一步一步練一次')}${go_('a2hs','加到主畫面','動畫帶你做一次')}${go_('intro','重看開場','播一次長版動畫')}
+    <h5>操作</h5>${sw('lefty','左手模式','按鈕和搖桿左右互換')}${seg('btnSize','按鈕大小',[[.85,'小'],[1,'中'],[1.18,'大']])}${seg('btnAlpha','按鈕透明度',[[1,'不透'],[.75,'半透'],[.5,'很透']])}${go_('layout','自訂按鈕位置','用手指拖到順手的地方','✥')}
+    <h5>聲音</h5>${sw('sound','音效','揮刀、打擊和介面聲音')}<div class="opt"><span><b>音量</b></span><input type="range" id="vol" min="0" max="100" step="5" value="${data.vol}"></div>
+    <h5>畫面</h5>${seg('shake','畫面震動',[[0,'關'],[1,'弱'],[2,'強']])}${sw('slow','見切慢動作','完美閃避時放慢時間')}${sw('nums','傷害數字','打中時跳出數字')}${sw('lite','精簡特效','手機會卡的話打開')}
+    <h5>絕招</h5>${sw('quickUlt','快速絕招','只放特寫，不播完整演出')}
+    <h5>進度</h5>${go_('wipe','重新開始','墨、關卡、武器全部清掉','！')}
+    </div><button class="btn small red" data-k="x">完 成</button></div>`;
+  ui.appendChild(d);
+  const close=()=>{d.classList.add('out');setTimeout(()=>{d.remove();if(G)applyLayout()},260)};
   d.addEventListener('click',e=>{if(e.target===d)close()});
+  const vol=d.querySelector('#vol');
+  vol.addEventListener('input',()=>{data.vol=+vol.value;Store.save(data);if(master)master.gain.value=.8*data.vol/100});
+  vol.addEventListener('change',()=>sfx('hit'));
+  on(d,'[data-set]',b=>{const k=b.dataset.set;data[k]=+b.dataset.v;Store.save(data);
+    b.parentNode.querySelectorAll('button').forEach(o=>o.classList.toggle('on',o===b));
+    if(k==='shake'&&data.shake){const s=b.closest('.sheet');s.classList.remove('nope');void s.offsetWidth;s.classList.add('nope')}
+    if(G)applyLayout()});
+  let armed=0;
   on(d,'[data-k]',b=>{const k=b.dataset.k;
     if(k==='x')return close();
     if(k==='intro')return go(()=>startIntro(true));
     if(k==='tut')return go(()=>play(1,true));
+    if(k==='a2hs')return showInstall();
+    if(k==='layout'){d.remove();return editLayout()}
+    if(k==='wipe'){
+      if(Date.now()-armed>4000){armed=Date.now();b.querySelector('b').textContent='再按一次就清掉';b.classList.add('danger');return}
+      const keep={sound:data.sound,vol:data.vol,lefty:data.lefty,btnSize:data.btnSize,btnAlpha:data.btnAlpha,pos:data.pos,shake:data.shake,slow:data.slow,lite:data.lite,nums:data.nums,quickUlt:data.quickUlt,a2hs:true,longIntro:data.longIntro};
+      data=Object.assign(Store.blank(),keep);Store.save(data);return go(showHome);
+    }
     data[k]=!data[k];Store.save(data);const em=b.querySelector('.sw');em.classList.toggle('on',data[k]);
     em.classList.remove('pop');void em.offsetWidth;em.classList.add('pop');
-    if(k==='shake'&&data[k]){const s=b.closest('.sheet');s.classList.remove('nope');void s.offsetWidth;s.classList.add('nope')}
+    if(G)applyLayout();
   });
+}
+
+/* ---------- 按鈕位置：x 是離「慣用手那一側」的距離，y 是離底部的距離 ---------- */
+const BTN={atk:{x:18,y:30,s:122,name:'斬'},dod:{x:156,y:26,s:78,name:'閃'},ult:{x:42,y:176,s:74,name:'絕'}};
+function placeBtn(el,k){
+  const p=data.pos[k]||BTN[k],size=BTN[k].s*data.btnSize;
+  const px=clamp(p.x,6,W-size-6),py=clamp(p.y,10,430);
+  el.style.width=el.style.height=size+'px';el.style.bottom=py+'px';
+  el.style.left=data.lefty?px+'px':'auto';el.style.right=data.lefty?'auto':px+'px';
+  el.style.setProperty('--bs',data.btnSize);
+}
+function applyLayout(){
+  for(const k in BTN){const el=document.getElementById(k);if(el){placeBtn(el,k);el.style.opacity=data.btnAlpha}}
+}
+function editLayout(){
+  const d=document.createElement('div');d.className='editor';
+  d.innerHTML=`<div class="edhead"><b>拖到順手的位置</b><small>下面三顆按鈕都可以拖</small></div>
+    ${Object.entries(BTN).map(([k,v])=>`<div class="edbtn ${k}" data-b="${k}"><b>${v.name}</b></div>`).join('')}
+    <div class="edfoot"><button class="btn small" data-e="reset">恢復預設</button><button class="btn small red" data-e="ok">完 成</button></div>`;
+  ui.appendChild(d);
+  const all=()=>d.querySelectorAll('.edbtn').forEach(el=>placeBtn(el,el.dataset.b));all();
+  d.querySelectorAll('.edbtn').forEach(el=>{
+    let at=null;const k=el.dataset.b;
+    el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);const p=toLocal(e),cur=data.pos[k]||BTN[k];at={px:p.x,py:p.y,x:cur.x,y:cur.y}});
+    el.addEventListener('pointermove',e=>{if(!at)return;const p=toLocal(e),size=BTN[k].s*data.btnSize,dx=p.x-at.px;
+      data.pos[k]={x:Math.round(clamp(at.x+(data.lefty?dx:-dx),6,W-size-6)),y:Math.round(clamp(at.y-(p.y-at.py)*VH/H,10,430))};placeBtn(el,k)});
+    const end=()=>{if(at){at=null;Store.save(data)}};el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end);
+  });
+  on(d,'[data-e]',b=>{if(b.dataset.e==='reset'){data.pos={};Store.save(data);all();return}
+    d.remove();if(G)applyLayout()});
+}
+
+/* ---------- 加到主畫面 ---------- */
+const standalone=()=>!!navigator.standalone||matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches;
+function device(){
+  const u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),android=/Android/.test(u);
+  return{ios,android,mobile:ios||android,inApp:/ Line\/|FBAN|FBAV|Instagram|MicroMessenger|; wv\)/.test(u),iosOther:ios&&/CriOS|EdgiOS|FxiOS/.test(u)};
+}
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+/* 每一步：[標題, 說明, 假手機畫面] */
+function guideSteps(kind){
+  const icon='img/icon192.png';
+  const page=bar=>`<div class="gpage"><img src="${icon}" alt=""><b>殘影</b></div>${bar}`;
+  const sheet=(rows,hot)=>`<div class="gpage dimmed"><img src="${icon}" alt=""></div><div class="gsheet">${rows.map((r,i)=>`<div class="grow_ ${i===hot?'hot':''}"><span>${r[0]}</span><i>${r[1]}</i></div>`).join('')}</div>`;
+  const confirm=(word)=>`<div class="gpage dimmed"></div><div class="gdlg"><div class="gtop"><span>取消</span><b>加入主畫面</b><span class="hot">${word}</span></div><div class="gapp"><img src="${icon}" alt=""><b>殘影</b></div></div>`;
+  const home=`<div class="ghome">${Array.from({length:11},()=>'<i></i>').join('')}<figure class="land"><img src="${icon}" alt=""><figcaption>殘影</figcaption></figure></div>`;
+  const last=['從桌面打開','以後點這個圖示進來，全螢幕、像真的 App',home];
+  if(kind==='android')return[
+    ['點右上角 ⋮','在 Chrome 的右上角',page('<div class="gbar top"><u>btsai19.github.io</u><em class="hot">⋮</em></div>')],
+    ['選「加到主畫面」','有些手機寫「安裝應用程式」',sheet([['新分頁','＋'],['書籤','☆'],['加到主畫面','⊞'],['設定','⚙']],2)],
+    ['按「安裝」','名字不用改',confirm('安裝')],last];
+  if(kind==='chrome')return[
+    ['點網址列的分享','在右上角，方框加箭頭',page('<div class="gbar top"><u>btsai19.github.io</u><em class="hot share"></em></div>')],
+    ['往下滑，點「加入主畫面」','清單比較下面',sheet([['拷貝','⧉'],['加入閱讀列表','∞'],['加入主畫面','⊞'],['標示','✎']],2)],
+    ['右上角按「加入」','「開啟為網頁 App」保持打開',confirm('加入')],last];
+  return[
+    ['點下面的 ⋯','舊版 iPhone 直接有分享鈕（方框加箭頭），點它然後跳到第 3 步',page('<div class="gbar"><em>‹</em><u>btsai19.github.io</u><em class="hot">⋯</em></div>')],
+    ['點「分享」','在跳出的選單裡',sheet([['分享','<em class="share"></em>'],['加入書籤','☆'],['新分頁','＋']],0)],
+    ['往下滑，點「加入主畫面」','沒看到就點「檢視更多」',sheet([['拷貝','⧉'],['加入閱讀列表','∞'],['加入主畫面','⊞'],['標示','✎']],2)],
+    ['右上角按「加入」','「開啟為網頁 App」保持打開',confirm('加入')],last];
+}
+function showInstall(done){
+  const dv=device();let kind=dv.android?'android':dv.iosOther?'chrome':'ios',i=0,timer=0;
+  const d=document.createElement('div');d.className='guide';ui.appendChild(d);
+  const close=()=>{clearInterval(timer);d.remove();data.a2hs=true;Store.save(data);done&&done()};
+  const draw=()=>{
+    if(!d.isConnected)return clearInterval(timer);
+    if(standalone()){d.innerHTML=`<div class="gcard"><h3>已經裝好了</h3><p>你現在就是從主畫面打開的。</p><button class="btn red" data-g="x">好</button></div>`;return bind()}
+    if(dv.inApp){d.innerHTML=`<div class="gcard"><h3>先換個瀏覽器</h3><p>LINE、IG 裡面的網頁裝不了。<br>點右上角（或右下角）的選單，<br>選「用 ${dv.ios?'Safari':'Chrome'} 開啟」。</p><button class="btn red" data-g="copy">複製網址</button><button class="btn" data-g="x">之後再說</button></div>`;return bind()}
+    const steps=guideSteps(kind),[title,desc,screenHtml]=steps[i],end=i===steps.length-1;
+    d.innerHTML=`<div class="ghead"><h3>加到主畫面</h3><div class="pick">${[['ios','iPhone'],['android','Android']].map(([k,t])=>`<button data-os="${k}" class="${(kind==='android')===(k==='android')?'on':''}">${t}</button>`).join('')}</div></div>
+      <div class="gphone k${kind} s${i} ${end?'end':''}">${screenHtml}</div>
+      <div class="gtext"><span>${i+1}</span><b>${title}</b><small>${desc}</small></div>
+      <div class="gdots">${steps.map((_,k)=>`<i class="${k===i?'on':''}"></i>`).join('')}</div>
+      <div class="gfoot">${installEvt&&dv.android&&!end?'<button class="btn red" data-g="auto">一鍵安裝</button>':''}
+        <button class="btn small" data-g="prev" ${i?'':'disabled'}>上一步</button><button class="btn small red" data-g="${end?'x':'next'}">${end?'知道了':'下一步'}</button>
+        ${end?'':`<button class="later" data-g="x">之後再說</button>`}</div>
+      <i class="finger"></i>`;
+    bind();
+    /* 手指指到要按的地方 */
+    const hot=d.querySelector('.hot'),f=d.querySelector('.finger');
+    if(hot){setTimeout(()=>{if(!hot.isConnected)return;const r=hot.getBoundingClientRect(),p=toLocal({clientX:r.left+r.width/2,clientY:r.top+r.height/2});f.style.left=p.x+'px';f.style.top=(p.y*VH/H-d.offsetTop)+'px';f.classList.add('go_')},380)}else f.remove();
+  };
+  const bind=()=>{
+    on(d,'[data-os]',b=>{kind=b.dataset.os==='android'?'android':dv.iosOther?'chrome':'ios';i=0;draw()});
+    on(d,'[data-g]',b=>{const g=b.dataset.g;
+      if(g==='x')return close();
+      if(g==='next'){i++;return draw()}
+      if(g==='prev'){i--;return draw()}
+      if(g==='copy'){const t=location.href;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{b.textContent='已複製'},()=>{b.textContent=t});return}
+      if(g==='auto'&&installEvt){installEvt.prompt();installEvt=null}
+    });
+  };
+  draw();
 }
 function showLevels(){
   enter('levels');
@@ -1010,18 +1238,40 @@ function burst(px,py,word){
   stage.appendChild(d);setTimeout(()=>d.remove(),800);
 }
 function showChars(){
-  enter('chars');preview=data.char;charPanel(true);
+  enter('chars');preview=data.char;charTab='char';previewW=weaponNow();charPanel(true);
+}
+const segs=()=>`<div class="segs"><button data-tab="char" class="${charTab==='char'?'on':''}">角色</button><button data-tab="weapon" class="${charTab==='weapon'?'on':''}">武器</button></div>`;
+function bindSegs(el){on(el,'[data-tab]',b=>{charTab=b.dataset.tab;preview=data.char;previewW=weaponNow();heroAt=null;particles.length=0;acts.q=null;acts.next=.3;charPanel()})}
+function weaponPanel(first){
+  const W_=WEAPONS[previewW],c=CHARS[data.char],have=owns(previewW),use=weaponNow()===previewW;
+  const tabs=Object.entries(WEAPONS).map(([k,v],i)=>`<button class="tab ${k===previewW?'sel':''}" data-k="${k}" style="animation-delay:${i*.06}s"><img class="wimg" src="img/p/${v.art||(data.char==='ronin'?'w_katana':'w_bokken')}.png" alt=""><small>${v.name}</small></button>`).join('');
+  const bars=[['威力',c.dmg*W_.dmg/26],['攻速',.23/(c.cd*W_.cd)],['範圍',c.range*W_.range/132],['集氣',W_.gauge/W_.cd/3.6]].map(([n,v])=>`<div class="stat"><span>${n}</span><em><i style="width:${Math.round(Math.min(1,v)*100)}%"></i></em></div>`).join('');
+  const el=screen(`${back}${inkTag()}${segs()}<button class="hit short" aria-label="揮刀"></button>
+    <div class="info"><h3>${W_.name}</h3><p>${W_.tag}　每個角色都能用</p>${bars}</div>
+    <div class="tabs">${tabs}</div>
+    <div class="foot"><button class="btn red" id="pick">${use?'裝備中':have?'裝 備':W_.cost+' 墨 購買'}</button></div>`,first?'veil':'veil still');
+  bindSegs(el);on(el,'.back',()=>go(showHome));
+  on(el,'.hit',()=>{if(acts.q==null)flourish(3)});
+  on(el,'.tab',d=>{previewW=d.dataset.k;particles.length=0;trails.clear();acts.q=null;charPanel();flourish(3)});
+  on(el,'#pick',b=>{
+    if(!owns(previewW)){
+      if(data.ink<WEAPONS[previewW].cost){b.classList.remove('nope');void b.offsetWidth;b.classList.add('nope');return}
+      data.ink-=WEAPONS[previewW].cost;data.own[previewW]=true;
+    }
+    data.weapon=previewW;Store.save(data);sfx('stamp');charPanel();flourish(3);burst(225,682,'備');
+  });
 }
 function charPanel(first){
+  if(charTab==='weapon')return weaponPanel(first);
   const c=CHARS[preview],open=c.unlock();
   const tabs=Object.entries(CHARS).map(([k,v],i)=>`<button class="tab ${k===preview?'sel':''} ${v.unlock()?'':'lock'}" data-k="${k}" style="animation-delay:${i*.06}s"><img src="img/${k}.png" alt=""><small>${v.unlock()?v.name:'？？'}</small></button>`).join('');
   const bars=open&&c.dmg?[['威力',c.dmg*(preview==='ronin'?1:1)/20],['攻速',.3/c.cd],['速度',c.speed/200],['範圍',c.range/100]].map(([n,v])=>`<div class="stat"><span>${n}</span><em><i style="width:${Math.round(v*100)}%"></i></em></div>`).join(''):'';
-  const el=screen(`${back}${head('角色')}<button class="hit short" aria-label="揮刀"></button>
+  const el=screen(`${back}${segs()}<button class="hit short" aria-label="揮刀"></button>
     <div class="info"><h3>${open?c.name:'？？'}</h3><p>${open?c.tag+'　素衣（戰裝、覺醒之後推出）':c.cond}</p>${bars}</div>
     <div class="tabs">${tabs}</div>
     <div class="foot"><button class="btn red" id="pick">${!open?'未解鎖':data.char===preview?'出陣中':'選 用'}</button>
-    <button id="dev">${data.devAll?'關閉':'開啟'}試玩模式（解鎖浪人和第二關）</button></div>`,first?'veil':'veil still');
-  on(el,'.back',()=>go(showHome));
+    <button id="dev">${data.devAll?'關閉':'開啟'}試玩模式（解鎖浪人、第二關和武器）</button></div>`,first?'veil':'veil still');
+  bindSegs(el);on(el,'.back',()=>go(showHome));
   on(el,'.hit',()=>{if(open&&acts.q==null)flourish(3)});
   on(el,'.tab',d=>{preview=d.dataset.k;heroAt=null;particles.length=0;add({k:'poof',x:220,y:340});acts.q=null;acts.next=.35;charPanel()});
   on(el,'#pick',b=>{if(!open){b.classList.add('nope');return}data.char=preview;Store.save(data);sfx('stamp');charPanel();flourish(3);burst(225,682,'陣')});
@@ -1032,7 +1282,11 @@ function play(n,tut){
   enter('battle');acc=0;shake=zoom=0;lagB=lagH=1;newLevel(n);
   try{sessionStorage.setItem('zy.screen','levels')}catch(e){}
   battleUI();
-  if(n===1&&(tut||(!data.tut3&&!window.__manual)))tutorial();
+  if(n===1&&(tut||(!data.tut3&&!window.__manual))){
+    tutorial();
+    /* 第一次玩：先帶他加到主畫面（主畫面版的進度是分開存的） */
+    if(!tut&&!data.a2hs&&device().mobile&&!standalone()){G.paused=true;const g=G;showInstall(()=>{if(G===g)G.paused=false})}
+  }
 }
 function battleUI(){
   ui.classList.remove('learning');
@@ -1048,6 +1302,7 @@ function battleUI(){
   document.getElementById('dod').addEventListener('pointerdown',e=>{e.preventDefault();dodge()});
   document.getElementById('redo').onclick=redo;
   document.getElementById('pause').onclick=pause;
+  applyLayout();
 }
 function redo(){if(!G||(G.mode!=='play'&&G.mode!=='ready'))return;go(()=>{particles.length=0;retryRound()})}
 const LESSON=[['移動','按住左下的圓盤拖曳，走一段'],['斬','連點三下「斬」'],['閃','按「閃」衝出去，可以穿過敵人'],['絕招','絕招條幫你集滿了，按「絕」']];
@@ -1081,10 +1336,11 @@ function tutEnd(){
 function pause(){
   if(!G||G.paused||(G.mode!=='play'&&G.mode!=='ready'))return;G.paused=true;hold=0;ptr=null;input.mx=input.my=0;
   const d=document.createElement('div');d.className='screen dim';
-  d.innerHTML=`<div class="head"><h2 style="color:#f6f0e2">暫停</h2></div><div class="stack"><button class="btn red" data-a="on">繼 續</button><button class="btn" data-a="redo">重錄這回</button><button class="btn" data-a="restart">重新開始</button><button class="btn" data-a="quit">離 開</button></div>`;
+  d.innerHTML=`<div class="head"><h2 style="color:#f6f0e2">暫停</h2></div><div class="stack"><button class="btn red" data-a="on">繼 續</button><button class="btn" data-a="redo">重錄這回</button><button class="btn" data-a="restart">重新開始</button><button class="btn" data-a="set">設 定</button><button class="btn" data-a="quit">離 開</button></div>`;
   ui.appendChild(d);
   on(d,'[data-a]',b=>{const a=b.dataset.a,n=G.n;
-    if(a==='on'){d.remove();G.paused=false}else if(a==='redo'){d.remove();G.paused=false;redo()}
+    if(a==='set')settings();
+    else if(a==='on'){d.remove();G.paused=false}else if(a==='redo'){d.remove();G.paused=false;redo()}
     else go(a==='restart'?()=>play(n):showLevels)});
 }
 function showReplayUI(){
@@ -1129,9 +1385,9 @@ addEventListener('resize',fit);fit();
 const hard={passive:false,capture:true};
 for(const t of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),hard);
 /* 雙指、拖曳：只有關卡長卷可以單指捲動 */
-document.addEventListener('touchmove',e=>{if(e.touches.length>1||!(e.target.closest&&e.target.closest('.scroll')))e.preventDefault()},hard);
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||!(e.target.closest&&e.target.closest('.scroll,.setbody')))e.preventDefault()},hard);
 /* 長按放大鏡：戰鬥按鈕和畫布 */
-document.addEventListener('touchstart',e=>{if(e.target===cv||(e.target.closest&&e.target.closest('#atk,#dod,#ult')))e.preventDefault()},hard);
+document.addEventListener('touchstart',e=>{if(e.target===cv||(e.target.closest&&e.target.closest('#atk,#dod,#ult,.edbtn')))e.preventDefault()},hard);
 /* 連點放大：擋掉第二下的預設行為，再自己補一次點擊 */
 let lastTap=0;
 document.addEventListener('touchend',e=>{
@@ -1156,4 +1412,4 @@ function boot(){
 }
 const fonts=document.fonts?Promise.race([Promise.all([document.fonts.load('900 40px "Noto Serif TC"','殘影斬'),document.fonts.load('700 16px "Noto Serif TC"','移動')]),new Promise(r=>setTimeout(r,1500))]).catch(()=>{}):null;
 Promise.all([loading,fonts]).then(boot);
-window.__zy={settings,get G(){return G},get data(){return data},input:()=>input,play,tick,render,spawn,showFail,pause};
+window.__zy={settings,showInstall,editLayout,get G(){return G},get data(){return data},input:()=>input,play,tick,render,spawn,showFail,pause};
