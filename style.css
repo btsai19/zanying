@@ -290,3 +290,69 @@ h2{display:inline-block;font-size:40px;font-weight:900;letter-spacing:10px;text-
 .gfoot .btn{margin:0;width:150px}.gfoot .btn.red:not(.small){width:260px;height:52px;font-size:20px}.gfoot button:disabled{opacity:.3}
 .gfoot .later{color:#b9ad97;font-size:13px;text-decoration:underline;padding:8px;width:100%}
 .gcard{position:absolute;left:30px;right:30px;top:200px;text-align:center}.gcard h3{font-size:32px;margin-bottom:14px}.gcard p{font-size:16px;line-height:2;margin-bottom:18px}
+
+/* 墨的圖示 */
+.coin{width:26px;height:26px;vertical-align:middle}
+button.inktag{clip-path:none;right:10px;top:14px;border:2px solid #e2b25c;border-radius:30px;padding:3px 6px 3px 8px;gap:4px;box-shadow:0 0 0 2px var(--ink),0 5px 0 rgba(24,21,20,.35);pointer-events:auto;font-size:20px;color:#ffe2a0;background:linear-gradient(#35302d,#181514);z-index:3}
+.inktag .coin{width:34px;height:34px;margin:-4px 0;animation:coinbob 2.4s ease-in-out infinite}
+.inktag em{font-style:normal;font-size:14px;width:20px;height:20px;line-height:19px;border-radius:50%;background:var(--red);color:#fff6da}
+@keyframes coinbob{50%{transform:rotate(14deg) scale(1.12)}}
+.fly{position:absolute;left:210px;top:490px;width:34px;height:34px;pointer-events:none;opacity:0;z-index:5;animation:flyink .85s cubic-bezier(.5,-.2,.7,1) both}
+@keyframes flyink{0%{opacity:0;transform:scale(.4)}20%{opacity:1;transform:translate(var(--sx),30px) scale(1.2)}100%{opacity:1;transform:translate(186px,-466px) scale(.7)}}
+.pop{position:absolute;inset:-200px 0;background:rgba(24,21,20,.66);z-index:11;pointer-events:auto;animation:fade .2s}
+.popcard{position:absolute;left:44px;right:44px;top:calc(200px + var(--oy) + 180px);background:var(--paper);border:3px solid var(--ink);box-shadow:8px 8px 0 var(--red);text-align:center;padding:14px;animation:up .35s cubic-bezier(.2,1.3,.4,1)}
+.popcard .coin{width:62px;height:62px}.popcard h3{font-size:28px}.popcard p{font-size:14px;line-height:1.9;font-weight:700;margin:6px 0}.popcard .hl_{color:var(--red)}
+/* 首頁目標 */
+.goal{position:absolute;left:58px;right:58px;top:224px;background:rgba(246,240,226,.95);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--red);padding:6px 8px;pointer-events:auto;animation:fromB .4s .4s both;z-index:2}
+.goal span{position:absolute;left:-12px;top:-10px;background:var(--red);color:#f6f0e2;font-size:12px;padding:2px 9px;transform:rotate(-6deg)}
+.goal b{display:block;font-size:17px}.goal small{display:block;font-size:12px;color:var(--mute)}
+.row.three .btn{width:112px;font-size:21px;overflow:visible}.row.three .btn::after{display:none}
+.btn.dot::before{content:"！";position:absolute;right:-4px;top:-6px;width:24px;height:24px;line-height:23px;border-radius:50%;background:var(--red);border:2px solid #f6f0e2;font-size:14px;letter-spacing:0;text-indent:0;animation:breathe 1s ease-in-out infinite}
+/* 關卡清單 */
+.scroll{flex-direction:column}
+.scroll .lv{flex:0 0 204px;box-shadow:5px 6px 0 var(--ink)}
+.lv img{right:14px;bottom:70px;max-height:122px;max-width:165px}
+.lv .label{bottom:auto;top:52px;max-width:220px;padding-right:24px}.lv .label b{font-size:23px}.lv .label small{font-size:11px}
+.lv.shut{filter:grayscale(1) brightness(.75)}
+.chips{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px;background:var(--ink);padding:3px}
+.chip{flex:1;background:var(--paper);padding:3px 0 4px;line-height:1.25}
+.chip b{font-size:15px;display:block}.chip i{display:block;font-style:normal;font-size:12px;color:var(--red);letter-spacing:1px}.chip small{font-size:10px;color:var(--mute);display:block}
+.chip.d1{background:#efd9b4}.chip.d2{background:#e8bfae}
+.chip.shut{background:#8d8575;color:#3b3632}.chip.shut small{color:#3b3632}
+.chip.now{box-shadow:inset 0 0 0 3px var(--red);animation:breathe 1.1s ease-in-out infinite}
+.chip.pick_{filter:brightness(1.3);scale:.94}
+.soon{flex:0 0 76px;position:relative;border:3px dashed var(--ink);background:rgba(246,240,226,.88);padding:12px 16px}
+.soon b{display:block;font-size:20px;letter-spacing:2px}.soon small{font-size:12px;color:var(--mute)}
+.soon span,.tagsoon{position:absolute;right:10px;top:22px;background:var(--ink);color:#f6f0e2;font-size:12px;padding:3px 10px;transform:rotate(-5deg);font-style:normal}
+/* 路線圖 */
+.scroll.road{display:block;top:148px}
+.road h5{display:inline-block;background:var(--ink);color:#f6f0e2;font-size:15px;letter-spacing:4px;padding:2px 16px;margin:6px 0}
+.road ul{list-style:none;margin-bottom:10px}
+.road li{position:relative;display:flex;align-items:center;gap:10px;background:rgba(246,240,226,.95);border:2px solid var(--ink);padding:7px 10px;margin-bottom:6px;min-height:52px;touch-action:pan-y}
+.road li i{font-style:normal;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:#b9ad97;flex:none;font-size:14px}
+.road li span{flex:1;min-width:0}.road li b{display:block;font-size:15px}.road li small{display:block;font-size:11px;color:var(--mute)}
+.road li em{font-style:normal;font-weight:900;font-size:14px;white-space:nowrap}.road li em .coin{width:20px;height:20px}
+.road li em.tagsoon{position:static}
+.road li.done i{background:var(--ink);color:#f6f0e2}.road li.done{opacity:.72}
+.road li.now{border-color:var(--red);box-shadow:4px 4px 0 var(--red)}.road li.now i{background:var(--red);color:#fff6da}
+.road li.later{border-style:dashed;min-height:52px;flex:none;padding:7px 10px}
+/* 武器格 */
+.tabs.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;top:520px}
+.tabs.grid .tab{height:90px;position:relative;padding-bottom:2px;overflow:hidden}
+.tabs.grid .tab img.wimg{height:50px}
+.tabs.grid .tab small{font-size:12px;line-height:1.2}.tabs.grid .tab u{text-decoration:none;font-size:10px;color:var(--mute);line-height:1.3}
+.tabs.grid .tab.sel{translate:0 -3px}
+.tab.g2 img{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 4px #aab)}
+.tab.g3 img{filter:drop-shadow(0 0 5px #ffba46)}.tab.g4 img{filter:drop-shadow(0 0 4px #ff3c28) drop-shadow(0 0 8px #ff3c28)}
+.tab.g5 img{filter:drop-shadow(0 0 4px #50a5ff) drop-shadow(0 0 10px #50a5ff)}
+.tab.g4,.tab.g5{animation:pop .35s both,aura 1.8s ease-in-out .5s infinite}
+.tab.g4{--a:rgba(255,60,40,.6)}.tab.g5{--a:rgba(80,165,255,.75)}
+@keyframes aura{50%{background-color:var(--a)}}
+.tab.later_{opacity:.65;border-style:dashed}.tab.later_ em{font-style:normal;font-size:34px;line-height:56px;color:var(--mute)}
+.rank{color:var(--red);letter-spacing:2px}
+.gain .coin{width:44px;height:44px;margin-right:4px}
+.why{color:var(--red)}.note{top:526px}.gain{top:468px}
+.roll .pips.p10{gap:1px}.roll .pips.p10 i{width:8px}
+/* 勝利畫面排版 */
+.used{top:322px}.stamps{top:352px}.gain{top:430px}.note{top:484px;line-height:1.6;font-size:14px}.note.light{top:430px}
+.stack.low{bottom:14px}
