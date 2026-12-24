@@ -356,3 +356,10 @@ button.inktag{clip-path:none;right:10px;top:14px;border:2px solid #e2b25c;border
 /* 勝利畫面排版 */
 .used{top:322px}.stamps{top:352px}.gain{top:430px}.note{top:484px;line-height:1.6;font-size:14px}.note.light{top:430px}
 .stack.low{bottom:14px}
+
+/* 單手模式 */
+#oneh{position:absolute;right:14px;top:calc(186px + var(--pt));font-size:13px;font-weight:900;width:58px;background:rgba(246,240,226,.92);border:2px solid var(--ink);padding:5px 0;border-radius:18px;pointer-events:auto}
+#oneh.on{background:var(--ink);color:#f6f0e2;border-color:#f6f0e2}
+.lefty #oneh{right:auto;left:14px;top:calc(226px + var(--pt))}
+.one #atk,.one #dod{display:none}
+.learning #oneh,.incine #oneh{display:none}
