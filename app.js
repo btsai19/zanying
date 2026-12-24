@@ -1064,6 +1064,23 @@ function fit(){
 }
 addEventListener('resize',fit);fit();
 
+/* ---------- 禁止縮放（iPhone Safari 不理 user-scalable=no，要自己擋） ---------- */
+const hard={passive:false,capture:true};
+for(const t of ['gesturestart','gesturechange','gestureend','dblclick','contextmenu'])document.addEventListener(t,e=>e.preventDefault(),hard);
+/* 雙指、拖曳：只有關卡長卷可以單指捲動 */
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||!(e.target.closest&&e.target.closest('.scroll')))e.preventDefault()},hard);
+/* 長按放大鏡：戰鬥按鈕和畫布 */
+document.addEventListener('touchstart',e=>{if(e.target===cv||(e.target.closest&&e.target.closest('#atk,#dod')))e.preventDefault()},hard);
+/* 連點放大：擋掉第二下的預設行為，再自己補一次點擊 */
+let lastTap=0;
+document.addEventListener('touchend',e=>{
+  const now=Date.now(),quick=now-lastTap<400;lastTap=now;
+  if(!quick||!e.cancelable)return;
+  e.preventDefault();
+  const el=e.target.closest&&e.target.closest('button,#skip,.sheetwrap');
+  if(el&&el.id!=='atk'&&el.id!=='dod')(el.classList.contains('sheetwrap')?e.target:el).click();
+},hard);
+
 /* ---------- 啟動：滑掉重開才播開場 ---------- */
 function boot(){
   let alive=false,where='home';
