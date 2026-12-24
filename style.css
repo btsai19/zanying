@@ -212,3 +212,12 @@ h2{display:inline-block;font-size:40px;font-weight:900;letter-spacing:10px;text-
 .totals{position:absolute;left:60px;right:60px;top:682px;text-align:center;background:rgba(24,21,20,.82);color:#f6f0e2;font-size:14px;font-weight:700;line-height:1.8;padding:10px}
 .dojo .back{background:#f6f0e2;border:2px solid var(--ink);padding:4px 12px;border-radius:20px}
 .scroll{-webkit-mask-image:linear-gradient(transparent,#000 24px);mask-image:linear-gradient(transparent,#000 24px)}
+
+/* 絕招按鈕：外圈是絕招條 */
+#ult{right:42px;bottom:176px;width:74px;height:74px;background:#3b3632;border:0;--q:0;box-shadow:0 0 0 3px var(--ink)}
+#ult::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ffb02e calc(var(--q)*360deg),rgba(246,240,226,.28) 0)}
+#ult::after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--ink)}
+#ult b{position:relative;z-index:1;font-size:32px;color:#8d8575}
+#ult.ready{animation:ultready .75s ease-in-out infinite}#ult.ready::after{background:radial-gradient(circle at 35% 30%,#ff7a4a,#be2c22 70%)}#ult.ready b{color:#fff6da}
+@keyframes ultready{50%{scale:1.14;box-shadow:0 0 0 5px #fff3c4,0 0 30px 12px #ffb02e}}
+#ui.incine button{opacity:0;animation:none}
