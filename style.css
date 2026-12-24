@@ -221,3 +221,4 @@ h2{display:inline-block;font-size:40px;font-weight:900;letter-spacing:10px;text-
 #ult.ready{animation:ultready .75s ease-in-out infinite}#ult.ready::after{background:radial-gradient(circle at 35% 30%,#ff7a4a,#be2c22 70%)}#ult.ready b{color:#fff6da}
 @keyframes ultready{50%{scale:1.14;box-shadow:0 0 0 5px #fff3c4,0 0 30px 12px #ffb02e}}
 #ui.incine button{opacity:0;animation:none}
+#ui.incine .tutcard{display:none}
